@@ -132,7 +132,7 @@
       </div>
       <div>
         <div class="font-bold text-base tracking-tight text-white">Patrimoine<span class="text-gold">Live</span></div>
-        <div class="text-[11px] text-gray-400 -mt-0.5">Actions, ETF & Liquidités</div>
+        <div class="text-[10px] tracking-tight whitespace-nowrap text-gray-400 -mt-0.5">Actions, ETF, Crypto & Liquidités</div>
       </div>
     </div>
 
@@ -237,11 +237,11 @@
 
           <div class="glass-card p-5">
             <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
-              <span>Actions / Liquidités</span>
+              <span>Actions / Crypto / Liquidités</span>
               <i data-lucide="layers" class="w-4 h-4 text-blue-400"></i>
             </div>
-            <div id="kpiSplitRatio" class="text-2xl font-bold text-white tabular-nums">0% / 0%</div>
-            <div id="kpiSplitValues" class="text-xs text-gray-400 mt-1.5 tabular-nums">0 € · 0 €</div>
+            <div id="kpiSplitRatio" class="text-2xl font-bold text-white tabular-nums">0 / 0 / 0 %</div>
+            <div id="kpiSplitValues" class="text-xs text-gray-400 mt-1.5 tabular-nums">0 € · 0 € · 0 €</div>
           </div>
 
           <div class="glass-card p-5">
@@ -359,6 +359,43 @@
 
           <!-- Mobile Cards -->
           <div id="stocksMobileList" class="lg:hidden space-y-3"></div>
+        </div>
+
+        <!-- BLOCK A2: CRYPTOMONNAIES -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i data-lucide="bitcoin" class="w-4 h-4 text-violet-400"></i>
+              Cryptomonnaies
+              <span id="cryptoSubtotalBadge" class="text-xs font-medium text-violet-400 bg-violet-500/10 px-2.5 py-0.5 rounded-full tabular-nums">0 €</span>
+            </h2>
+            <button onclick="openAssetModal(null, 'crypto')" class="text-xs font-medium text-violet-400 hover:underline">+ Ajouter une crypto</button>
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden lg:block glass-card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-border text-[11px] uppercase tracking-wider text-gray-400 bg-bg/50">
+                    <th class="py-3 px-4 cursor-pointer hover:text-white" onclick="sortPortfolio('name')">Actif / Ticker</th>
+                    <th class="py-3 px-3 cursor-pointer hover:text-white" onclick="sortPortfolio('envelope')">Plateforme</th>
+                    <th class="py-3 px-3 text-right">Quantité</th>
+                    <th class="py-3 px-3 text-right">PRU</th>
+                    <th class="py-3 px-3 text-right">Cours live</th>
+                    <th class="py-3 px-3 text-right cursor-pointer hover:text-white" onclick="sortPortfolio('value')">Valeur (€)</th>
+                    <th class="py-3 px-3 text-right cursor-pointer hover:text-white" onclick="sortPortfolio('pnl')">+/- Value latente</th>
+                    <th class="py-3 px-3 text-right">Poids</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="cryptoTableBody" class="divide-y divide-border/70 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mobile Cards -->
+          <div id="cryptoMobileList" class="lg:hidden space-y-3"></div>
         </div>
 
         <!-- BLOCK B: LIQUIDITÉS & LIVRETS -->
@@ -612,8 +649,8 @@
       <!-- TAB 4: DIVIDENDES & INTÉRÊTS                          -->
       <!-- ===================================================== -->
       <section id="tab-dividends" class="hidden space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="glass-card p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="glass-card p-5 sm:col-span-2 lg:col-span-1">
             <div class="text-xs text-gray-400 mb-1">Revenus passifs annuels</div>
             <div id="divTotalAnnual" class="text-2xl font-bold text-gold tabular-nums">0,00 €</div>
             <div id="divTotalMonthly" class="text-xs text-gray-400 mt-1 tabular-nums">Soit 0,00 € / mois</div>
@@ -622,6 +659,11 @@
             <div class="text-xs text-gray-400 mb-1">Dividendes Actions & ETF</div>
             <div id="divStocksAnnual" class="text-2xl font-bold text-emerald tabular-nums">0,00 €</div>
             <div class="text-xs text-gray-400 mt-1">Hors ETF capitalisants</div>
+          </div>
+          <div class="glass-card p-5">
+            <div class="text-xs text-gray-400 mb-1">Staking Crypto</div>
+            <div id="divCryptoAnnual" class="text-2xl font-bold text-violet-400 tabular-nums">0,00 €</div>
+            <div class="text-xs text-gray-400 mt-1">Estimé au cours actuel</div>
           </div>
           <div class="glass-card p-5">
             <div class="text-xs text-gray-400 mb-1">Intérêts Livrets & Fonds €</div>
@@ -846,12 +888,15 @@
         <input type="hidden" id="assetId" />
         <input type="hidden" id="assetType" value="stock" />
 
-        <!-- Type Switcher (Strictly 2 types) -->
-        <div class="grid grid-cols-2 gap-2 p-1 bg-bg rounded-xl border border-border">
-          <button type="button" id="typeBtnStock" onclick="setAssetFormType('stock')" class="py-2 rounded-lg text-xs font-semibold bg-gold text-bg transition">
+        <!-- Type Switcher (3 types) -->
+        <div class="grid grid-cols-3 gap-1 sm:gap-2 p-1 bg-bg rounded-xl border border-border">
+          <button type="button" id="typeBtnStock" onclick="setAssetFormType('stock')" class="py-2 px-0 min-[360px]:px-1 rounded-lg tracking-tight min-[360px]:tracking-normal text-[10px] min-[360px]:text-[11px] sm:text-xs font-semibold bg-gold text-bg transition">
             Actions & ETF
           </button>
-          <button type="button" id="typeBtnCash" onclick="setAssetFormType('cash')" class="py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition">
+          <button type="button" id="typeBtnCrypto" onclick="setAssetFormType('crypto')" class="py-2 px-0 min-[360px]:px-1 rounded-lg tracking-tight min-[360px]:tracking-normal text-[10px] min-[360px]:text-[11px] sm:text-xs font-semibold text-gray-400 hover:text-white transition">
+            Cryptomonnaies
+          </button>
+          <button type="button" id="typeBtnCash" onclick="setAssetFormType('cash')" class="py-2 px-0 min-[360px]:px-1 rounded-lg tracking-tight min-[360px]:tracking-normal text-[10px] min-[360px]:text-[11px] sm:text-xs font-semibold text-gray-400 hover:text-white transition">
             Liquidités & Livrets
           </button>
         </div>
@@ -1031,6 +1076,80 @@
         </div>
 
         <!-- =============================================== -->
+        <!-- CRYPTO SECTION                                  -->
+        <!-- =============================================== -->
+        <div id="cryptoSection" class="hidden space-y-4">
+          <!-- Quick Shortcut Buttons -->
+          <div>
+            <div class="text-xs text-gray-400 mb-2">Raccourcis rapides (pré-remplit nom, ticker, ID et cours) :</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="applyCryptoPreset('BTC')" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">Bitcoin <span class="text-gold">BTC</span></button>
+              <button type="button" onclick="applyCryptoPreset('ETH')" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">Ethereum <span class="text-gold">ETH</span></button>
+              <button type="button" onclick="applyCryptoPreset('SOL')" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">Solana <span class="text-gold">SOL</span></button>
+              <button type="button" onclick="applyCryptoPreset('USDC')" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">USD Coin <span class="text-gold">USDC</span></button>
+              <button type="button" onclick="applyCryptoPreset('USDT')" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">Tether <span class="text-gold">USDT</span></button>
+              <button type="button" onclick="applyCryptoPreset('BNB')" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition"><span class="text-gold">BNB</span></button>
+              <button type="button" onclick="applyCryptoPreset('XRP')" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition"><span class="text-gold">XRP</span></button>
+              <button type="button" onclick="applyCryptoPreset('LINK')" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">Chainlink <span class="text-gold">LINK</span></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="assetNameCrypto" class="block text-xs text-gray-400 mb-1">Nom *</label>
+              <input id="assetNameCrypto" type="text" autocomplete="off" placeholder="Ex: Bitcoin" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border text-sm text-white focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label for="assetTickerCrypto" class="block text-xs text-gray-400 mb-1">Ticker *</label>
+              <input id="assetTickerCrypto" type="text" autocomplete="off" autocapitalize="characters" placeholder="Ex: BTC" oninput="onCryptoTickerInput()" onchange="fetchCryptoFormPrice()" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border text-sm text-white uppercase font-mono focus:outline-none focus:border-gold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="assetCoingeckoId" class="block text-xs text-gray-400 mb-1">ID CoinGecko (cours en direct)</label>
+              <input id="assetCoingeckoId" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex: bitcoin" onchange="fetchCryptoFormPrice()" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border text-sm text-white font-mono focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label for="assetEnvelopeCrypto" class="block text-xs text-gray-400 mb-1">Enveloppe / Plateforme *</label>
+              <select id="assetEnvelopeCrypto" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border text-sm text-white focus:outline-none focus:border-gold">
+                <option value="Kraken Pro">Kraken Pro</option>
+                <option value="Revolut">Revolut</option>
+                <option value="Trade Republic">Trade Republic</option>
+                <option value="Cold Wallet / Ledger">Cold Wallet / Ledger</option>
+                <option value="Binance">Binance</option>
+                <option value="Coinbase">Coinbase</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="cryptoLivePriceInfo" class="hidden rounded-xl border border-border bg-bg/60 px-3.5 py-2.5 text-xs text-gray-300 tabular-nums"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="assetQtyCrypto" class="block text-xs text-gold font-medium mb-1">Quantité * (8 décimales max)</label>
+              <input id="assetQtyCrypto" type="number" inputmode="decimal" step="any" min="0" placeholder="Ex: 0.01234567" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-gold/40 text-sm text-white tabular-nums focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="assetPruCrypto" class="text-xs text-gold font-medium">PRU unitaire (€) *</label>
+                <button type="button" onclick="applyCryptoPriceAsPru()" class="text-[10px] font-medium text-gold hover:underline">Cours actuel</button>
+              </div>
+              <input id="assetPruCrypto" type="number" inputmode="decimal" step="any" min="0" placeholder="Ex: 52000" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-gold/40 text-sm text-white tabular-nums focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label for="assetManualPriceCrypto" class="block text-xs text-gray-400 mb-1">Cours manuel de secours (€)</label>
+              <input id="assetManualPriceCrypto" type="number" inputmode="decimal" step="any" min="0" placeholder="Auto" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border text-sm text-white tabular-nums focus:outline-none focus:border-gold" />
+            </div>
+            <div>
+              <label for="assetStakingYield" class="block text-xs text-gray-400 mb-1">Rendement staking (%/an, optionnel)</label>
+              <input id="assetStakingYield" type="number" inputmode="decimal" step="any" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl bg-bg border border-border text-sm text-white tabular-nums focus:outline-none focus:border-gold" />
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================== -->
         <!-- CASH & LIVRETS SECTION                          -->
         <!-- =============================================== -->
         <div id="cashSection" class="hidden space-y-4">
@@ -1043,6 +1162,8 @@
               <button type="button" onclick="applyCashPreset('LEP', 'LEP', 3.5, 0)" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">LEP <span class="text-emerald">3,5%</span></button>
               <button type="button" onclick="applyCashPreset('Compte Courant', 'Compte Courant', 0, 0)" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">Compte Courant <span class="text-gray-400">0%</span></button>
               <button type="button" onclick="applyCashPreset('Fonds Euro', 'Fonds Euro', 3.0, 0.6)" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">Fonds Euro <span class="text-blue-400">3,0%</span></button>
+              <button type="button" onclick="applyCashPreset('Livret Jeune', 'Livret Jeune', 1.7, 0)" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">Livret Jeune <span class="text-gold">1,7%</span></button>
+              <button type="button" onclick="applyCashPreset('PEL / Carré Bleu', 'PEL / Carré Bleu', 2.0, 0)" class="px-3 py-1.5 rounded-xl bg-bg hover:bg-cardHover border border-border hover:border-gold text-xs font-medium text-gray-200 transition">PEL / Carré Bleu <span class="text-gold">2,0%</span></button>
             </div>
           </div>
 
@@ -1060,6 +1181,8 @@
                 <option value="Compte Courant">Compte Courant</option>
                 <option value="Fonds Euro">Fonds Euro</option>
                 <option value="Compte à Terme">Compte à Terme</option>
+                <option value="Livret Jeune">Livret Jeune</option>
+                <option value="PEL / Carré Bleu">PEL / Carré Bleu</option>
               </select>
             </div>
           </div>
@@ -1332,10 +1455,38 @@
       { name: "ARM Holdings", ticker: "ARM", isin: "US0420682058", currency: "USD", envelope: "CTO", ter: 0, divYield: 0, divFreq: "Capitalisant", geo: "Europe", sector: "Technologie", refPrice: 140.00 }
     ];
 
+    // Cryptos connues : ticker -> ID CoinGecko + paire EUR Kraken (fallback)
+    const CRYPTO_CATALOG = [
+      { name: "Bitcoin", ticker: "BTC", coingeckoId: "bitcoin", krakenPair: "XBTEUR" },
+      { name: "Ethereum", ticker: "ETH", coingeckoId: "ethereum", krakenPair: "ETHEUR" },
+      { name: "Solana", ticker: "SOL", coingeckoId: "solana", krakenPair: "SOLEUR" },
+      { name: "USD Coin", ticker: "USDC", coingeckoId: "usd-coin", krakenPair: "USDCEUR" },
+      { name: "Tether", ticker: "USDT", coingeckoId: "tether", krakenPair: "USDTEUR" },
+      { name: "BNB", ticker: "BNB", coingeckoId: "binancecoin", krakenPair: "BNBEUR" },
+      { name: "XRP", ticker: "XRP", coingeckoId: "ripple", krakenPair: "XRPEUR" },
+      { name: "Chainlink", ticker: "LINK", coingeckoId: "chainlink", krakenPair: "LINKEUR" },
+      { name: "Cardano", ticker: "ADA", coingeckoId: "cardano", krakenPair: "ADAEUR" },
+      { name: "Dogecoin", ticker: "DOGE", coingeckoId: "dogecoin", krakenPair: "XDGEUR" },
+      { name: "Polkadot", ticker: "DOT", coingeckoId: "polkadot", krakenPair: "DOTEUR" },
+      { name: "Avalanche", ticker: "AVAX", coingeckoId: "avalanche-2", krakenPair: "AVAXEUR" },
+      { name: "Litecoin", ticker: "LTC", coingeckoId: "litecoin", krakenPair: "LTCEUR" }
+    ];
+
     // =========================================================
     // 2. STATE & LOCALSTORAGE
     // =========================================================
     const STORAGE_KEY = 'patrimoine_live_v2_state';
+
+    // Clé "cryptos" absente ou invalide (anciens JSON / Gist) => tableau vide
+    function normalizeCryptos(list) {
+      if (!Array.isArray(list)) return [];
+      return list.filter(c => c && typeof c === 'object').map(c => ({ ...c, type: 'crypto' }));
+    }
+
+    // Une sauvegarde antérieure aux cryptos ne dit rien sur elles : on garde celles déjà présentes sur l'appareil
+    function cryptosFromBackup(parsed) {
+      return Array.isArray(parsed.cryptos) ? normalizeCryptos(parsed.cryptos) : normalizeCryptos(state.cryptos);
+    }
 
     function generateDemoSnapshots() {
       const snaps = [];
@@ -1389,6 +1540,7 @@
             balance: 4500, interestRate: 3.00, envFee: 0.60, geo: 'Liquidités', sector: 'Liquidités'
           }
         ],
+        cryptos: [],
         realizedGains: [],
         snapshots: generateDemoSnapshots(),
         settings: {
@@ -1411,6 +1563,7 @@
           if (parsed && Array.isArray(parsed.assets)) {
             return {
               assets: parsed.assets,
+              cryptos: normalizeCryptos(parsed.cryptos),
               realizedGains: parsed.realizedGains || [],
               snapshots: parsed.snapshots || [],
               settings: { ...getDemoState().settings, ...(parsed.settings || {}) }
@@ -1432,6 +1585,7 @@
     let autoRefreshTimer = null;
     let charts = {};
     let modalLiveFetchedPrice = null;
+    let modalCryptoQuote = null; // { id, price, dayChangePct }
 
     function persistState(triggerAutoSync = true) {
       try {
@@ -1455,6 +1609,12 @@
     };
     const fmtNum = (n, dec = 2) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: dec }).format(Number.isFinite(n) ? n : 0);
     const currencySymbol = (c) => ({ EUR: '€', USD: '$', GBP: '£', CHF: 'CHF' }[c] || c);
+    // Cours crypto : garde assez de décimales pour les petits montants
+    const fmtCryptoPrice = (n) => fmtNum(n, Math.abs(n) >= 100 ? 2 : (Math.abs(n) >= 0.01 ? 4 : 8)) + ' €';
+    const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    const allAssets = () => [...state.assets, ...state.cryptos];
+    const findAsset = (id) => allAssets().find(x => x.id === id);
 
     function toEur(amount, currency = 'EUR') {
       if (!currency || currency === 'EUR') return amount;
@@ -1478,6 +1638,26 @@
           annualIncomeEur: val * (rate / 100),
           geo: 'Liquidités',
           sector: 'Liquidités'
+        };
+      }
+      if (asset.type === 'crypto') {
+        const q = Number(asset.qty) || 0;
+        const buy = Number(asset.pru) || 0;
+        const last = asset.livePrice != null ? Number(asset.livePrice) : (asset.manualPrice != null ? Number(asset.manualPrice) : buy);
+        const val = q * last;
+        const cost = q * buy;
+        return {
+          currentPrice: last,
+          valueEur: val,
+          costEur: cost,
+          pnlEur: val - cost,
+          pnlPct: cost > 0 ? ((val - cost) / cost) * 100 : 0,
+          dailyChangeEur: val * ((Number(asset.dayChangePct) || 0) / 100),
+          annualFeePct: 0,
+          annualFeeEur: 0,
+          annualIncomeEur: val * ((Number(asset.stakingYield) || 0) / 100),
+          geo: 'Crypto',
+          sector: 'Crypto'
         };
       }
       const qty = Number(asset.qty) || 0;
@@ -1511,10 +1691,10 @@
 
     function computePortfolioSummary() {
       let totalWealth = 0, totalCost = 0, totalUnrealized = 0, totalDailyChange = 0;
-      let totalAnnualFeeEur = 0, totalAnnualIncomeEur = 0, stocksIncomeEur = 0, cashIncomeEur = 0;
-      let stocksVal = 0, cashVal = 0;
+      let totalAnnualFeeEur = 0, totalAnnualIncomeEur = 0, stocksIncomeEur = 0, cashIncomeEur = 0, cryptoIncomeEur = 0;
+      let stocksVal = 0, cashVal = 0, cryptoVal = 0;
 
-      const enriched = state.assets.map(a => {
+      const enriched = allAssets().map(a => {
         const m = computeAssetMetrics(a);
         totalWealth += m.valueEur;
         totalCost += m.costEur;
@@ -1525,6 +1705,9 @@
         if (a.type === 'stock') {
           stocksVal += m.valueEur;
           stocksIncomeEur += m.annualIncomeEur;
+        } else if (a.type === 'crypto') {
+          cryptoVal += m.valueEur;
+          cryptoIncomeEur += m.annualIncomeEur;
         } else {
           cashVal += m.valueEur;
           cashIncomeEur += m.annualIncomeEur;
@@ -1540,8 +1723,8 @@
       return {
         enriched, totalWealth, totalCost, totalUnrealized, unrealizedPct,
         totalDailyChange, realizedTotal, totalAnnualFeeEur, weightedFeePct,
-        totalAnnualIncomeEur, stocksIncomeEur, cashIncomeEur, globalYieldPct,
-        stocksVal, cashVal
+        totalAnnualIncomeEur, stocksIncomeEur, cashIncomeEur, cryptoIncomeEur, globalYieldPct,
+        stocksVal, cashVal, cryptoVal
       };
     }
 
@@ -1618,6 +1801,65 @@
       return null;
     }
 
+    async function fetchJsonWithTimeout(url, ms = 6500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        return res.ok ? await res.json() : null;
+      } catch (e) {
+        return null; // hors-ligne, CORS, délai dépassé ou limite de requêtes
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Retourne { [coingeckoId]: { price, dayChangePct } } en EUR : CoinGecko, puis Kraken pour les manquants
+    async function fetchCryptoQuotes(ids) {
+      const wanted = [...new Set(ids.filter(Boolean))];
+      const quotes = {};
+      if (!wanted.length) return quotes;
+
+      const cg = await fetchJsonWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(wanted.join(','))}&vs_currencies=eur&include_24hr_change=true`);
+      wanted.forEach(id => {
+        const row = cg && Object.prototype.hasOwnProperty.call(cg, id) ? cg[id] : null;
+        if (row && Number.isFinite(row.eur) && row.eur > 0) {
+          quotes[id] = { price: row.eur, dayChangePct: Number.isFinite(row.eur_24h_change) ? row.eur_24h_change : 0 };
+        }
+      });
+
+      // Une requête par paire : une paire refusée ne bloque pas les autres
+      const missing = CRYPTO_CATALOG.filter(c => wanted.includes(c.coingeckoId) && !quotes[c.coingeckoId]);
+      await Promise.all(missing.map(async (coin) => {
+        const url = `https://api.kraken.com/0/public/Ticker?pair=${coin.krakenPair}`;
+        const data = (await fetchJsonWithTimeout(url)) || (navigator.onLine ? await fetchWithCorsProxies(url) : null);
+        const row = data?.result ? Object.values(data.result)[0] : null;
+        const price = parseFloat(row?.c?.[0]);
+        const open = parseFloat(row?.o);
+        if (Number.isFinite(price) && price > 0) {
+          quotes[coin.coingeckoId] = { price, dayChangePct: open > 0 ? ((price - open) / open) * 100 : 0 };
+        }
+      }));
+      return quotes;
+    }
+
+    async function refreshCryptoPrices() {
+      const quotes = await fetchCryptoQuotes(state.cryptos.map(c => c.coingeckoId));
+      let ok = 0;
+      state.cryptos.forEach(c => {
+        const quote = c.coingeckoId ? quotes[c.coingeckoId] : null;
+        if (quote) {
+          c.livePrice = quote.price;
+          c.dayChangePct = quote.dayChangePct;
+          c.priceStatus = 'Direct';
+          ok++;
+        } else {
+          c.priceStatus = c.livePrice != null ? 'Cache' : 'Manuel';
+        }
+      });
+      return ok;
+    }
+
     async function refreshAllPrices(showToastMsg = false) {
       const icon = document.getElementById('refreshIcon');
       icon.classList.add('animate-spin-fast');
@@ -1625,6 +1867,7 @@
       await fetchForexRates();
       const stocks = state.assets.filter(a => a.type === 'stock' && a.ticker);
       let okCount = 0;
+      const cryptoRefresh = refreshCryptoPrices();
 
       await Promise.all(stocks.map(async (asset) => {
         const quote = await fetchQuoteForTicker(asset.ticker);
@@ -1637,17 +1880,19 @@
           asset.priceStatus = asset.livePrice != null ? 'Cache' : 'Manuel';
         }
       }));
+      okCount += await cryptoRefresh;
+      const totalCount = stocks.length + state.cryptos.length;
 
       icon.classList.remove('animate-spin-fast');
       const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-      document.getElementById('lastUpdatedLabel').textContent = `Mis à jour à ${nowStr} (${okCount}/${stocks.length} en direct)`;
+      document.getElementById('lastUpdatedLabel').textContent = `Mis à jour à ${nowStr} (${okCount}/${totalCount} en direct)`;
 
       renderAll();
       persistState(false);
 
       if (showToastMsg) {
-        if (okCount > 0) showToast(`Cours actualisés (${okCount}/${stocks.length} en direct)`, 'success');
-        else if (stocks.length > 0) showToast('Cours en direct inaccessibles (mode secours actif)', 'warning');
+        if (okCount > 0) showToast(`Cours actualisés (${okCount}/${totalCount} en direct)`, 'success');
+        else if (totalCount > 0) showToast('Cours en direct inaccessibles (mode secours actif)', 'warning');
       }
     }
 
@@ -1878,6 +2123,72 @@
       document.getElementById('assetCashBalance').focus();
     }
 
+    // --- Formulaire crypto ---
+    function setCryptoPriceInfo(html) {
+      const el = document.getElementById('cryptoLivePriceInfo');
+      el.innerHTML = html;
+      el.classList.toggle('hidden', !html);
+    }
+
+    function applyCryptoPreset(ticker) {
+      const coin = CRYPTO_CATALOG.find(c => c.ticker === ticker);
+      if (!coin) return;
+      document.getElementById('assetNameCrypto').value = coin.name;
+      document.getElementById('assetTickerCrypto').value = coin.ticker;
+      document.getElementById('assetCoingeckoId').value = coin.coingeckoId;
+      document.getElementById('assetQtyCrypto').focus();
+      fetchCryptoFormPrice();
+    }
+
+    function onCryptoTickerInput() {
+      const ticker = document.getElementById('assetTickerCrypto').value.trim().toUpperCase();
+      const idEl = document.getElementById('assetCoingeckoId');
+      const nameEl = document.getElementById('assetNameCrypto');
+      const coin = CRYPTO_CATALOG.find(c => c.ticker === ticker);
+      // On ne remplace que des valeurs vides ou issues du catalogue, jamais une saisie manuelle
+      if (!idEl.value.trim() || CRYPTO_CATALOG.some(c => c.coingeckoId === idEl.value.trim())) idEl.value = coin ? coin.coingeckoId : '';
+      if (!nameEl.value.trim() || CRYPTO_CATALOG.some(c => c.name === nameEl.value.trim())) nameEl.value = coin ? coin.name : '';
+    }
+
+    async function fetchCryptoFormPrice() {
+      const idEl = document.getElementById('assetCoingeckoId');
+      const manualEl = document.getElementById('assetManualPriceCrypto');
+      const id = idEl.value.trim().toLowerCase();
+      idEl.value = id;
+      if (modalCryptoQuote && modalCryptoQuote.id === id) return;
+      // Le cours de secours rempli automatiquement pour une autre crypto n'est plus valable
+      if (manualEl.dataset.auto === manualEl.value) manualEl.value = '';
+      modalCryptoQuote = null;
+      if (!id) { setCryptoPriceInfo(''); return; }
+
+      const session = document.getElementById('assetForm').dataset.session;
+      setCryptoPriceInfo('Chargement du cours...');
+      const quote = (await fetchCryptoQuotes([id]))[id];
+      // Réponse périmée : la crypto a changé ou la modale a été rouverte entre-temps
+      if (idEl.value.trim().toLowerCase() !== id || document.getElementById('assetForm').dataset.session !== session) return;
+
+      if (quote) {
+        modalCryptoQuote = { id, ...quote };
+        if (manualEl.value === '') {
+          manualEl.value = quote.price;
+          manualEl.dataset.auto = manualEl.value;
+        }
+        setCryptoPriceInfo(`Cours live : <span class="font-bold text-gold">${fmtCryptoPrice(quote.price)}</span> <span class="ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald/20 text-emerald">Direct</span>`);
+      } else {
+        setCryptoPriceInfo('<span class="text-gold">Cours introuvable : vérifie l\'ID CoinGecko ou saisis un cours manuel de secours.</span>');
+      }
+    }
+
+    function applyCryptoPriceAsPru() {
+      const val = modalCryptoQuote?.price || parseFloat(document.getElementById('assetManualPriceCrypto').value);
+      if (val && Number.isFinite(val)) {
+        document.getElementById('assetPruCrypto').value = val;
+        showToast('PRU rempli avec le cours actuel', 'info');
+      } else {
+        showToast('Aucun cours disponible pour le moment', 'warning');
+      }
+    }
+
     // Close dropdown when clicking outside
     document.addEventListener('click', (e) => {
       const dd = document.getElementById('smartSearchDropdown');
@@ -1918,6 +2229,7 @@
           'patrimoine_live.json': {
             content: JSON.stringify({
               assets: state.assets,
+              cryptos: state.cryptos,
               realizedGains: state.realizedGains,
               snapshots: state.snapshots,
               updatedAt: new Date().toISOString()
@@ -1981,6 +2293,7 @@
         if (!Array.isArray(parsed.assets)) throw new Error('Format invalide');
 
         state.assets = parsed.assets;
+        state.cryptos = cryptosFromBackup(parsed);
         state.realizedGains = parsed.realizedGains || [];
         state.snapshots = parsed.snapshots || [];
         persistState(false);
@@ -2064,9 +2377,10 @@
       pnlPctEl.textContent = fmtPct(s.unrealizedPct, true);
 
       const stockPct = s.totalWealth > 0 ? Math.round((s.stocksVal / s.totalWealth) * 100) : 0;
-      const cashPct = s.totalWealth > 0 ? 100 - stockPct : 0;
-      document.getElementById('kpiSplitRatio').textContent = `${stockPct}% / ${cashPct}%`;
-      document.getElementById('kpiSplitValues').textContent = `${fmtEurRound(s.stocksVal)} · ${fmtEurRound(s.cashVal)}`;
+      const cryptoPct = s.totalWealth > 0 ? Math.round((s.cryptoVal / s.totalWealth) * 100) : 0;
+      const cashPct = s.totalWealth > 0 ? Math.max(0, 100 - stockPct - cryptoPct) : 0;
+      document.getElementById('kpiSplitRatio').textContent = `${stockPct} / ${cryptoPct} / ${cashPct} %`;
+      document.getElementById('kpiSplitValues').textContent = `${fmtEurRound(s.stocksVal)} · ${fmtEurRound(s.cryptoVal)} · ${fmtEurRound(s.cashVal)}`;
 
       document.getElementById('kpiPassiveIncome').textContent = fmtEur(s.totalAnnualIncomeEur);
       document.getElementById('kpiPassiveYield').textContent = `Rendement : ${fmtPct(s.globalYieldPct)}`;
@@ -2074,25 +2388,25 @@
       renderEvolutionChart(s.totalWealth);
 
       // Quick Envelope Donut
-      const palette = ['#F0B90B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6'];
+      const palette = ['#F0B90B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#6366F1', '#84CC16', '#06B6D4', '#F43F5E', '#A78BFA'];
       const envMap = {};
       s.enriched.forEach(a => { envMap[a.envelope] = (envMap[a.envelope] || 0) + a.metrics.valueEur; });
       const envItems = Object.entries(envMap).sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: palette[i % palette.length] }));
       buildDonut('quickEnvelopeChart', 'quickEnvelopeLegend', envItems, s.totalWealth);
 
       // Top / Flop
-      const stocks = s.enriched.filter(a => a.type === 'stock').sort((a, b) => b.metrics.pnlPct - a.metrics.pnlPct);
+      const stocks = s.enriched.filter(a => a.type !== 'cash').sort((a, b) => b.metrics.pnlPct - a.metrics.pnlPct);
       const renderPerf = (elId, list) => {
         const el = document.getElementById(elId);
-        if (!list.length) { el.innerHTML = '<div class="text-xs text-gray-500">Aucune action ou ETF</div>'; return; }
+        if (!list.length) { el.innerHTML = '<div class="text-xs text-gray-500">Aucune action, ETF ou crypto</div>'; return; }
         el.innerHTML = list.map(a => {
           const isPos = a.metrics.pnlEur >= 0;
           const col = isPos ? 'text-emerald' : 'text-rose';
           return `
             <div class="flex items-center justify-between p-3 rounded-xl bg-bg/70 border border-border/70">
               <div class="min-w-0">
-                <div class="text-sm font-medium text-white truncate">${a.name}</div>
-                <div class="text-[11px] text-gray-400">${a.ticker} · ${a.envelope}</div>
+                <div class="text-sm font-medium text-white truncate">${escapeHtml(a.name)}</div>
+                <div class="text-[11px] text-gray-400">${escapeHtml(a.ticker)} · ${escapeHtml(a.envelope)}</div>
               </div>
               <div class="text-right tabular-nums shrink-0 ml-2">
                 <div class="text-sm font-semibold ${col}">${fmtPct(a.metrics.pnlPct, true)}</div>
@@ -2226,9 +2540,9 @@
       const s = computePortfolioSummary();
       const q = (document.getElementById('portfolioSearch')?.value || '').toLowerCase().trim();
 
-      const allEnvs = ['Tous', 'PEA', 'CTO', 'Assurance-Vie', 'PER', 'Livret A', 'LDDS', 'LEP', 'Compte Courant', 'Fonds Euro', 'Compte à Terme'];
+      const allEnvs = ['Tous', 'PEA', 'CTO', 'Assurance-Vie', 'PER', 'Crypto', 'Livret A', 'LDDS', 'LEP', 'Livret Jeune', 'PEL / Carré Bleu', 'Compte Courant', 'Fonds Euro', 'Compte à Terme'];
       const usedEnvs = new Set(state.assets.map(a => a.envelope));
-      const filterEnvs = allEnvs.filter(e => e === 'Tous' || usedEnvs.has(e) || ['PEA', 'CTO', 'Livret A'].includes(e));
+      const filterEnvs = allEnvs.filter(e => e === 'Tous' || usedEnvs.has(e) || ['PEA', 'CTO', 'Crypto', 'Livret A'].includes(e));
 
       document.getElementById('envelopeFilters').innerHTML = filterEnvs.map(env => {
         const act = selectedEnvelope === env;
@@ -2236,25 +2550,29 @@
       }).join('');
 
       const filterFn = (a) => {
-        if (selectedEnvelope !== 'Tous' && a.envelope !== selectedEnvelope) return false;
+        if (selectedEnvelope !== 'Tous' && (a.type === 'crypto' ? 'Crypto' : a.envelope) !== selectedEnvelope) return false;
         if (q && !(a.name.toLowerCase().includes(q) || (a.ticker || '').toLowerCase().includes(q) || a.envelope.toLowerCase().includes(q))) return false;
         return true;
       };
 
       let stocks = s.enriched.filter(a => a.type === 'stock' && filterFn(a));
       let cashes = s.enriched.filter(a => a.type === 'cash' && filterFn(a));
+      let cryptos = s.enriched.filter(a => a.type === 'crypto' && filterFn(a));
 
-      stocks.sort((a, b) => {
+      const compareRows = (a, b) => {
         let va, vb;
         if (sortState.key === 'name') { va = a.name.toLowerCase(); vb = b.name.toLowerCase(); }
         else if (sortState.key === 'envelope') { va = a.envelope; vb = b.envelope; }
         else if (sortState.key === 'pnl') { va = a.metrics.pnlEur; vb = b.metrics.pnlEur; }
         else { va = a.metrics.valueEur; vb = b.metrics.valueEur; }
         return (va < vb ? -1 : va > vb ? 1 : 0) * (sortState.dir === 'asc' ? 1 : -1);
-      });
+      };
+      stocks.sort(compareRows);
+      cryptos.sort(compareRows);
 
       document.getElementById('stocksSubtotalBadge').textContent = fmtEur(stocks.reduce((acc, a) => acc + a.metrics.valueEur, 0));
       document.getElementById('cashSubtotalBadge').textContent = fmtEur(cashes.reduce((acc, a) => acc + a.metrics.valueEur, 0));
+      document.getElementById('cryptoSubtotalBadge').textContent = fmtEur(cryptos.reduce((acc, a) => acc + a.metrics.valueEur, 0));
 
       // Stocks Desktop Table
       const stBody = document.getElementById('stocksTableBody');
@@ -2343,6 +2661,8 @@
         }).join('');
       }
 
+      renderCryptoRows(cryptos, s.totalWealth);
+
       // Cash Table
       const cBody = document.getElementById('cashTableBody');
       if (!cashes.length) {
@@ -2374,6 +2694,93 @@
       lucide.createIcons();
     }
 
+    function renderCryptoRows(cryptos, totalWealth) {
+      const tBody = document.getElementById('cryptoTableBody');
+      const mob = document.getElementById('cryptoMobileList');
+      if (!cryptos.length) {
+        tBody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-gray-500 text-xs">Aucune cryptomonnaie.</td></tr>';
+        mob.innerHTML = '<div class="glass-card p-6 text-center text-gray-500 text-xs">Aucune cryptomonnaie.</div>';
+        return;
+      }
+
+      const badgeFor = (a) => a.priceStatus === 'Direct'
+        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald/15 text-emerald">Direct</span>'
+        : a.priceStatus === 'Cache'
+        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gold/15 text-gold">Cache</span>'
+        : '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-700 text-gray-300">Manuel</span>';
+
+      tBody.innerHTML = cryptos.map(a => {
+        const m = a.metrics;
+        const weight = totalWealth > 0 ? (m.valueEur / totalWealth) * 100 : 0;
+        const pnlColor = m.pnlEur >= 0 ? 'text-emerald' : 'text-rose';
+        const dayBadge = a.dayChangePct != null
+          ? `<div class="text-[11px] tabular-nums ${a.dayChangePct >= 0 ? 'text-emerald' : 'text-rose'}">${fmtPct(a.dayChangePct, true)}</div>`
+          : '';
+        const staking = Number(a.stakingYield) > 0 ? `<span class="text-violet-400 whitespace-nowrap">Staking ${fmtNum(a.stakingYield, 2)} %</span>` : '';
+        return `
+          <tr class="hover:bg-cardHover/50 transition">
+            <td class="py-3 px-4">
+              <div class="font-medium text-white">${escapeHtml(a.name)}</div>
+              <div class="text-xs text-gray-400 flex items-center gap-1.5 mt-0.5">
+                <span class="font-mono text-gold">${escapeHtml(a.ticker)}</span> ${badgeFor(a)} ${staking}
+              </div>
+            </td>
+            <td class="py-3 px-3"><span class="px-2.5 py-1 rounded-lg bg-bg border border-border text-xs text-gray-300 whitespace-nowrap">${escapeHtml(a.envelope)}</span></td>
+            <td class="py-3 px-3 text-right text-white tabular-nums">${fmtNum(a.qty, 8)}</td>
+            <td class="py-3 px-3 text-right text-gray-300 tabular-nums whitespace-nowrap">${fmtCryptoPrice(a.pru)}</td>
+            <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">
+              <button onclick="openManualPriceModal('${escapeHtml(a.id)}')" title="Modifier le cours manuellement" class="text-white hover:text-gold transition">${fmtCryptoPrice(m.currentPrice)}</button>
+              ${dayBadge}
+            </td>
+            <td class="py-3 px-3 text-right font-semibold text-white tabular-nums whitespace-nowrap">${fmtEur(m.valueEur)}</td>
+            <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap">
+              <div class="font-medium ${pnlColor}">${m.pnlEur >= 0 ? '+' : ''}${fmtEur(m.pnlEur)}</div>
+              <div class="text-xs ${pnlColor}">${fmtPct(m.pnlPct, true)}</div>
+            </td>
+            <td class="py-3 px-3 text-right text-gray-300 tabular-nums whitespace-nowrap">${fmtNum(weight, 1)} %</td>
+            <td class="py-3 px-4 text-right">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openAssetModal('${escapeHtml(a.id)}')" title="Modifier" class="p-1.5 rounded-lg hover:bg-gold/15 text-gray-400 hover:text-gold"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button onclick="confirmDeleteAsset('${escapeHtml(a.id)}')" title="Supprimer" class="p-1.5 rounded-lg hover:bg-rose/15 text-gray-400 hover:text-rose"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mob.innerHTML = cryptos.map(a => {
+        const m = a.metrics;
+        const weight = totalWealth > 0 ? (m.valueEur / totalWealth) * 100 : 0;
+        const pnlColor = m.pnlEur >= 0 ? 'text-emerald' : 'text-rose';
+        return `
+          <div class="glass-card p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-white truncate">${escapeHtml(a.name)}</div>
+                <div class="text-xs text-gray-400 mt-0.5">${escapeHtml(a.envelope)} · <span class="font-mono text-gold">${escapeHtml(a.ticker)}</span></div>
+                <div class="mt-1">${badgeFor(a)}</div>
+              </div>
+              <div class="text-right tabular-nums shrink-0">
+                <div class="font-bold text-white">${fmtEur(m.valueEur)}</div>
+                <div class="text-xs font-medium ${pnlColor}">${m.pnlEur >= 0 ? '+' : ''}${fmtEur(m.pnlEur)} (${fmtPct(m.pnlPct, true)})</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">Poids ${fmtNum(weight, 1)} %</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-border/70 text-xs">
+              <div class="text-gray-400 tabular-nums min-w-0">
+                <button onclick="openManualPriceModal('${escapeHtml(a.id)}')" title="Modifier le cours manuellement" class="text-left">${fmtNum(a.qty, 8)} × ${fmtCryptoPrice(m.currentPrice)}</button>
+                <div class="text-[11px] text-gray-500">PRU ${fmtCryptoPrice(a.pru)}${Number(a.stakingYield) > 0 ? ` · Staking ${fmtNum(a.stakingYield, 2)} %` : ''}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openAssetModal('${escapeHtml(a.id)}')" class="px-2.5 py-1 rounded-lg bg-bg border border-border text-gray-300">Éditer</button>
+                <button onclick="confirmDeleteAsset('${escapeHtml(a.id)}')" title="Supprimer" class="p-1.5 rounded-lg bg-rose/10 text-rose"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function setEnvelopeFilter(env) { selectedEnvelope = env; renderPortfolio(); }
     function sortPortfolio(key) {
       if (sortState.key === key) sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
@@ -2392,9 +2799,13 @@
       document.getElementById('smartSearchDropdown').classList.add('hidden');
       document.getElementById('smartSearchInput').value = '';
       modalLiveFetchedPrice = null;
+      modalCryptoQuote = null;
+      setCryptoPriceInfo('');
+      document.getElementById('assetManualPriceCrypto').dataset.auto = '';
+      document.getElementById('assetForm').dataset.session = String(Date.now());
 
       if (id) {
-        const a = state.assets.find(x => x.id === id);
+        const a = findAsset(id);
         if (!a) return;
         setAssetFormType(a.type);
         if (a.type === 'stock') {
@@ -2414,6 +2825,21 @@
           document.getElementById('assetGeo').value = a.geo || 'Monde';
           document.getElementById('assetSector').value = a.sector || 'Indice Diversifié';
           modalLiveFetchedPrice = a.livePrice || a.manualPrice || null;
+        } else if (a.type === 'crypto') {
+          const envSel = document.getElementById('assetEnvelopeCrypto');
+          document.getElementById('assetNameCrypto').value = a.name || '';
+          document.getElementById('assetTickerCrypto').value = a.ticker || '';
+          document.getElementById('assetCoingeckoId').value = a.coingeckoId || '';
+          envSel.value = a.envelope;
+          if (envSel.selectedIndex < 0) envSel.value = 'Autre';
+          document.getElementById('assetQtyCrypto').value = a.qty ?? '';
+          document.getElementById('assetPruCrypto').value = a.pru ?? '';
+          document.getElementById('assetManualPriceCrypto').value = a.manualPrice ?? '';
+          document.getElementById('assetManualPriceCrypto').dataset.auto = document.getElementById('assetManualPriceCrypto').value;
+          document.getElementById('assetStakingYield').value = a.stakingYield ?? 0;
+          if (a.coingeckoId && a.livePrice != null) {
+            modalCryptoQuote = { id: a.coingeckoId, price: a.livePrice, dayChangePct: a.dayChangePct, status: a.priceStatus };
+          }
         } else {
           document.getElementById('assetNameCash').value = a.name || '';
           document.getElementById('assetEnvelopeCash').value = a.envelope || 'Livret A';
@@ -2432,15 +2858,12 @@
 
     function setAssetFormType(type) {
       document.getElementById('assetType').value = type;
-      const isStock = type === 'stock';
-      document.getElementById('stockSection').classList.toggle('hidden', !isStock);
-      document.getElementById('cashSection').classList.toggle('hidden', isStock);
-      document.getElementById('typeBtnStock').className = isStock
-        ? 'py-2 rounded-lg text-xs font-semibold bg-gold text-bg transition'
-        : 'py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition';
-      document.getElementById('typeBtnCash').className = !isStock
-        ? 'py-2 rounded-lg text-xs font-semibold bg-gold text-bg transition'
-        : 'py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition';
+      const base = 'py-2 px-0 min-[360px]:px-1 rounded-lg tracking-tight min-[360px]:tracking-normal text-[10px] min-[360px]:text-[11px] sm:text-xs font-semibold transition ';
+      [['stock', 'stockSection', 'typeBtnStock'], ['crypto', 'cryptoSection', 'typeBtnCrypto'], ['cash', 'cashSection', 'typeBtnCash']].forEach(([key, sectionId, btnId]) => {
+        const active = key === type;
+        document.getElementById(sectionId).classList.toggle('hidden', !active);
+        document.getElementById(btnId).className = base + (active ? 'bg-gold text-bg' : 'text-gray-400 hover:text-white');
+      });
     }
 
     function saveAssetForm(e) {
@@ -2484,6 +2907,35 @@
           geo: document.getElementById('assetGeo').value,
           sector: document.getElementById('assetSector').value
         };
+      } else if (type === 'crypto') {
+        const name = document.getElementById('assetNameCrypto').value.trim();
+        const ticker = document.getElementById('assetTickerCrypto').value.trim().toUpperCase();
+        const qty = Math.round(parseFloat(document.getElementById('assetQtyCrypto').value) * 1e8) / 1e8;
+        const pru = parseFloat(document.getElementById('assetPruCrypto').value);
+
+        if (!name || !ticker) {
+          showToast('Choisis une crypto dans les raccourcis ou renseigne Nom + Ticker', 'warning');
+          return;
+        }
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(pru) || pru < 0) {
+          showToast('Renseigne une quantité et un PRU valides', 'warning');
+          return;
+        }
+
+        const coingeckoId = document.getElementById('assetCoingeckoId').value.trim().toLowerCase();
+        const manualPrice = parseFloat(document.getElementById('assetManualPriceCrypto').value);
+        const quote = modalCryptoQuote && modalCryptoQuote.id === coingeckoId ? modalCryptoQuote : null;
+        obj = {
+          id, type, name, ticker, coingeckoId,
+          envelope: document.getElementById('assetEnvelopeCrypto').value,
+          qty, pru,
+          currency: 'EUR',
+          manualPrice: Number.isFinite(manualPrice) ? manualPrice : (quote ? quote.price : pru),
+          livePrice: quote ? quote.price : null,
+          dayChangePct: quote ? quote.dayChangePct : null,
+          priceStatus: quote ? (quote.status || 'Direct') : 'Manuel',
+          stakingYield: parseFloat(document.getElementById('assetStakingYield').value) || 0
+        };
       } else {
         const name = document.getElementById('assetNameCash').value.trim();
         const balance = parseFloat(document.getElementById('assetCashBalance').value);
@@ -2502,21 +2954,32 @@
         };
       }
 
-      const idx = state.assets.findIndex(x => x.id === id);
-      if (idx >= 0) state.assets[idx] = obj;
-      else state.assets.push(obj);
+      const previous = findAsset(id);
+      const isUpdate = !!previous;
+      const [list, otherKey] = type === 'crypto' ? [state.cryptos, 'assets'] : [state.assets, 'cryptos'];
+      const idx = list.findIndex(x => x.id === id);
+      if (idx >= 0) list[idx] = obj;
+      else list.push(obj);
+      // Type changé pendant l'édition : évite un doublon dans l'autre liste
+      state[otherKey] = state[otherKey].filter(x => x.id !== id);
 
       closeModal('assetModal');
       renderAll();
       persistState(true);
-      showToast(idx >= 0 ? 'Actif mis à jour' : 'Actif ajouté au portefeuille', 'success');
+      showToast(isUpdate ? 'Actif mis à jour' : 'Actif ajouté au portefeuille', 'success');
+
+      // Enregistré avant l'arrivée du cours : on le récupère en arrière-plan
+      if (type === 'crypto' && obj.coingeckoId && obj.livePrice == null && previous?.coingeckoId !== obj.coingeckoId) {
+        refreshCryptoPrices().then(ok => { if (ok) { renderAll(); persistState(true); } });
+      }
     }
 
     function confirmDeleteAsset(id) {
-      const a = state.assets.find(x => x.id === id);
+      const a = findAsset(id);
       if (!a) return;
       confirmAction(`Supprimer "${a.name}" ?`, 'Cette ligne sera définitivement retirée.', () => {
         state.assets = state.assets.filter(x => x.id !== id);
+        state.cryptos = state.cryptos.filter(x => x.id !== id);
         renderAll();
         persistState(true);
         showToast('Actif supprimé', 'info');
@@ -2525,7 +2988,7 @@
 
     // Quick Manual Price
     function openManualPriceModal(id) {
-      const a = state.assets.find(x => x.id === id);
+      const a = findAsset(id);
       if (!a) return;
       document.getElementById('manualPriceAssetId').value = id;
       document.getElementById('manualPriceAssetName').textContent = `${a.name} (${a.ticker}) — ${a.currency}`;
@@ -2535,7 +2998,7 @@
 
     function saveManualPrice(e) {
       e.preventDefault();
-      const a = state.assets.find(x => x.id === document.getElementById('manualPriceAssetId').value);
+      const a = findAsset(document.getElementById('manualPriceAssetId').value);
       const p = parseFloat(document.getElementById('manualPriceInput').value);
       if (a && Number.isFinite(p)) {
         a.manualPrice = p; a.livePrice = null; a.priceStatus = 'Manuel';
@@ -2717,10 +3180,11 @@
     // 13. ANALYSES, FEE SCANNER & COMPOUND SIMULATOR
     // =========================================================
     function renderAnalysisCharts(s) {
-      const palette = ['#F0B90B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#6366F1'];
+      const palette = ['#F0B90B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#6366F1', '#84CC16', '#06B6D4', '#F43F5E', '#A78BFA'];
 
       const classItems = [
         { label: 'Actions & ETF', value: s.stocksVal, color: '#F0B90B' },
+        { label: 'Cryptomonnaies', value: s.cryptoVal, color: '#8B5CF6' },
         { label: 'Liquidités & Livrets', value: s.cashVal, color: '#3B82F6' }
       ].filter(i => i.value > 0);
       buildDonut('classDonutChart', 'classLegend', classItems, s.totalWealth);
@@ -2879,16 +3343,20 @@
       document.getElementById('divTotalMonthly').textContent = `Soit ${fmtEur(s.totalAnnualIncomeEur / 12)} / mois`;
       document.getElementById('divStocksAnnual').textContent = fmtEur(s.stocksIncomeEur);
       document.getElementById('divCashAnnual').textContent = fmtEur(s.cashIncomeEur);
+      document.getElementById('divCryptoAnnual').textContent = fmtEur(s.cryptoIncomeEur);
       document.getElementById('divGlobalYield').textContent = fmtPct(s.globalYieldPct);
 
       const mStocks = new Array(12).fill(0);
       const mCash = new Array(12).fill(0);
+      const mCrypto = new Array(12).fill(0);
 
       s.enriched.forEach(a => {
         const inc = a.metrics.annualIncomeEur;
         if (inc <= 0) return;
         if (a.type === 'cash') {
           mCash[11] += inc;
+        } else if (a.type === 'crypto') {
+          for (let i = 0; i < 12; i++) mCrypto[i] += inc / 12;
         } else {
           if (a.divFreq === 'Mensuel') {
             for (let i = 0; i < 12; i++) mStocks[i] += inc / 12;
@@ -2911,6 +3379,7 @@
           labels: months,
           datasets: [
             { label: 'Dividendes Actions/ETF', data: mStocks.map(v => Math.round(v * 100) / 100), backgroundColor: '#10B981', borderRadius: 6 },
+            { label: 'Staking Crypto', data: mCrypto.map(v => Math.round(v * 100) / 100), backgroundColor: '#8B5CF6', borderRadius: 6 },
             { label: 'Intérêts Livrets/Fonds €', data: mCash.map(v => Math.round(v * 100) / 100), backgroundColor: '#3B82F6', borderRadius: 6 }
           ]
         },
@@ -2931,11 +3400,11 @@
       const tbody = document.getElementById('dividendsTableBody');
       tbody.innerHTML = incAssets.length ? incAssets.map(a => `
         <tr class="hover:bg-cardHover/40">
-          <td class="py-3 px-4 font-medium text-white">${a.name}</td>
-          <td class="py-3 px-3 text-gray-400 text-xs">${a.envelope}</td>
+          <td class="py-3 px-4 font-medium text-white">${escapeHtml(a.name)}</td>
+          <td class="py-3 px-3 text-gray-400 text-xs">${escapeHtml(a.envelope)}</td>
           <td class="py-3 px-3 text-right tabular-nums text-gray-300">${fmtEur(a.metrics.valueEur)}</td>
-          <td class="py-3 px-3 text-right tabular-nums text-gold font-medium">${fmtPct(a.type === 'stock' ? a.divYield : a.interestRate)}</td>
-          <td class="py-3 px-3 text-xs text-gray-300">${a.type === 'stock' ? a.divFreq : 'Annuel (Déc)'}</td>
+          <td class="py-3 px-3 text-right tabular-nums text-gold font-medium">${fmtPct(a.type === 'stock' ? a.divYield : (a.type === 'crypto' ? a.stakingYield : a.interestRate))}</td>
+          <td class="py-3 px-3 text-xs text-gray-300">${a.type === 'stock' ? a.divFreq : (a.type === 'crypto' ? 'Staking (lissé / mois)' : 'Annuel (Déc)')}</td>
           <td class="py-3 px-4 text-right tabular-nums font-semibold text-emerald">${fmtEur(a.metrics.annualIncomeEur)}</td>
         </tr>
       `).join('') : '<tr><td colspan="6" class="py-8 text-center text-gray-500 text-xs">Aucun actif générateur de revenus.</td></tr>';
@@ -3005,6 +3474,7 @@
           if (!Array.isArray(parsed.assets)) throw new Error();
           state = {
             assets: parsed.assets,
+            cryptos: cryptosFromBackup(parsed),
             realizedGains: parsed.realizedGains || [],
             snapshots: parsed.snapshots || [],
             settings: { ...state.settings, ...(parsed.settings || {}) }
@@ -3066,7 +3536,7 @@
     }
 
     function clearAllData() {
-      state.assets = []; state.realizedGains = []; state.snapshots = [];
+      state.assets = []; state.cryptos = []; state.realizedGains = []; state.snapshots = [];
       renderAll(); persistState(true);
       showToast('Données d\'exemple vidées', 'info');
     }
