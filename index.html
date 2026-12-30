@@ -768,10 +768,15 @@
               <div>
                 <label class="block text-xs text-gray-400 mb-1.5">Fournisseur de cotations</label>
                 <select id="settingPriceSource" onchange="onSettingsChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-bg border border-border text-sm text-white focus:outline-none focus:border-gold">
+                  <option value="worker">Worker Perso (Yahoo Finance — US & Euronext)</option>
                   <option value="yahoo">Yahoo Finance (Gratuit, sans clé — Euronext & US)</option>
                   <option value="twelvedata">Twelve Data (Clé API — CORS natif fiable)</option>
                   <option value="finnhub">Finnhub (Clé API — Actions US)</option>
                 </select>
+              </div>
+              <div id="workerUrlWrapper" class="hidden">
+                <label for="settingWorkerUrl" class="block text-xs text-gray-400 mb-1.5">URL du Worker</label>
+                <input id="settingWorkerUrl" type="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://yahoo-proxy.clement-socquet-mail.workers.dev" onchange="onSettingsChange()" class="w-full px-3.5 py-2 rounded-xl bg-bg border border-border text-sm text-white font-mono focus:outline-none focus:border-gold" />
               </div>
               <div id="apiKeyTwelveWrapper" class="hidden">
                 <label class="block text-xs text-gray-400 mb-1.5">Clé API Twelve Data</label>
@@ -1476,6 +1481,22 @@
     // 2. STATE & LOCALSTORAGE
     // =========================================================
     const STORAGE_KEY = 'patrimoine_live_v2_state';
+    const FOREX_CACHE_KEY = 'patrimoine_live_forex';
+    const DEFAULT_WORKER_URL = 'https://yahoo-proxy.clement-socquet-mail.workers.dev';
+
+    function normalizeWorkerUrl(url) {
+      const clean = String(url || '').trim().replace(/\/+$/, '');
+      if (!clean) return DEFAULT_WORKER_URL;
+      return /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+    }
+
+    // Réglages antérieurs au Worker : "yahoo" y était le choix par défaut, on bascule une seule fois sur le Worker
+    function migrateSettings(saved) {
+      const st = { ...(saved || {}) };
+      if (st.workerUrl === undefined && (!st.priceSource || st.priceSource === 'yahoo')) st.priceSource = 'worker';
+      if (st.workerUrl !== undefined) st.workerUrl = normalizeWorkerUrl(st.workerUrl);
+      return st;
+    }
 
     // Clé "cryptos" absente ou invalide (anciens JSON / Gist) => tableau vide
     function normalizeCryptos(list) {
@@ -1544,7 +1565,8 @@
         realizedGains: [],
         snapshots: generateDemoSnapshots(),
         settings: {
-          priceSource: 'yahoo',
+          priceSource: 'worker',
+          workerUrl: DEFAULT_WORKER_URL,
           twelveKey: '',
           finnhubKey: '',
           autoRefreshMin: 0,
@@ -1566,7 +1588,7 @@
               cryptos: normalizeCryptos(parsed.cryptos),
               realizedGains: parsed.realizedGains || [],
               snapshots: parsed.snapshots || [],
-              settings: { ...getDemoState().settings, ...(parsed.settings || {}) }
+              settings: { ...getDemoState().settings, ...migrateSettings(parsed.settings) }
             };
           }
         }
@@ -1576,8 +1598,18 @@
       return getDemoState();
     }
 
+    // Derniers taux réels connus sur cet appareil (utilisés hors-ligne)
+    function loadCachedForex() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(FOREX_CACHE_KEY)) || {};
+        return Object.fromEntries(Object.entries(cached).filter(([, v]) => Number.isFinite(v) && v > 0));
+      } catch (e) {
+        return {};
+      }
+    }
+
     let state = loadState();
-    let forexRates = { EUR: 1, USD: 1.08, GBP: 0.85, CHF: 0.94 };
+    let forexRates = { EUR: 1, USD: 1.08, GBP: 0.85, CHF: 0.94, ...loadCachedForex() };
     let activeTab = 'dashboard';
     let selectedEnvelope = 'Tous';
     let sortState = { key: 'value', dir: 'desc' };
@@ -1731,18 +1763,68 @@
     // =========================================================
     // 4. LIVE PRICES & ONLINE MARKET SEARCH
     // =========================================================
-    async function fetchForexRates() {
-      try {
-        const res = await fetch('https://api.frankfurter.app/latest?from=EUR');
-        if (!res.ok) throw new Error('Forex error');
-        const data = await res.json();
-        if (data?.rates) {
-          forexRates = { EUR: 1, ...data.rates };
-          document.getElementById('sidebarForexInfo').textContent = `EUR/USD : ${fmtNum(forexRates.USD, 4)}`;
-        }
-      } catch (e) {
-        document.getElementById('sidebarForexInfo').textContent = `EUR/USD : ${fmtNum(forexRates.USD, 4)} (est.)`;
+    // Format Yahoo attendu par le Worker (ex : SU:XPAR -> SU.PA)
+    const toYahooSymbol = (ticker) => String(ticker || '').trim().toUpperCase().replace(/:XPAR$/, '.PA');
+
+    // Une seule requête pour tous les symboles. Retourne { SYMBOLE: { price, dayChangePct } }, ou null si le Worker est injoignable
+    async function fetchWorkerQuotes(symbols) {
+      const wanted = [...new Set(symbols.map(toYahooSymbol).filter(Boolean))];
+      if (!wanted.length) return {};
+      const base = normalizeWorkerUrl(state.settings.workerUrl);
+      const data = await fetchJsonWithTimeout(`${base}/?symbols=${wanted.map(encodeURIComponent).join(',')}`, 12000);
+      if (!data?.quotes) return null;
+
+      const quotes = {};
+      wanted.forEach(symbol => {
+        const q = data.quotes[symbol];
+        const price = Number(q?.price);
+        if (!Number.isFinite(price) || price <= 0) return; // symbole absent ou { error: ... }
+        const prev = Number(q.previousClose);
+        const dayChangePct = Number.isFinite(q.changePct) ? q.changePct : (prev > 0 ? ((price - prev) / prev) * 100 : 0);
+        quotes[symbol] = { price, dayChangePct };
+      });
+      return quotes;
+    }
+
+    // Taux du Worker d'abord, puis Frankfurter (BCE) pour ceux qui manquent
+    async function fetchForexRates(workerQuotes = null) {
+      const live = {};
+      const inUse = forexCurrenciesInUse();
+      inUse.forEach(cur => {
+        const quote = workerQuotes?.[`EUR${cur}=X`];
+        if (quote) live[cur] = quote.price;
+      });
+
+      const missing = inUse.filter(cur => !live[cur]);
+      if (missing.length) {
+        const to = missing.join(',');
+        const data = (await fetchJsonWithTimeout(`https://api.frankfurter.dev/v1/latest?base=EUR&symbols=${to}`))
+          || (await fetchJsonWithTimeout(`https://api.frankfurter.app/latest?from=EUR&to=${to}`));
+        missing.forEach(cur => {
+          const rate = Number(data?.rates?.[cur]);
+          if (Number.isFinite(rate) && rate > 0) live[cur] = rate;
+        });
       }
+
+      forexRates = { ...forexRates, ...live };
+      if (Object.keys(live).length) {
+        try {
+          localStorage.setItem(FOREX_CACHE_KEY, JSON.stringify({ ...loadCachedForex(), ...live }));
+        } catch (e) {
+          console.warn('Erreur écriture localStorage:', e);
+        }
+      }
+
+      const known = live.USD || loadCachedForex().USD;
+      document.getElementById('sidebarForexInfo').textContent = known
+        ? `EUR/USD : ${fmtNum(known, 4)}${live.USD ? '' : ' (dernier connu)'}`
+        : 'EUR/USD : indisponible';
+    }
+
+    // USD toujours, les autres devises (GBP, CHF...) seulement si le portefeuille en contient
+    function forexCurrenciesInUse() {
+      const used = state.assets.filter(a => a.type === 'stock').map(a => a.currency);
+      return [...new Set(['USD', ...used])].filter(cur => /^[A-Z]{3}$/.test(cur || '') && cur !== 'EUR');
     }
 
     async function fetchWithCorsProxies(targetUrl) {
@@ -1767,7 +1849,13 @@
     }
 
     async function fetchQuoteForTicker(ticker) {
-      const source = state.settings.priceSource || 'yahoo';
+      const source = state.settings.priceSource || 'worker';
+
+      if (source === 'worker') {
+        const symbol = toYahooSymbol(ticker);
+        const quote = (await fetchWorkerQuotes([symbol]))?.[symbol];
+        if (quote) return quote;
+      }
 
       if (source === 'twelvedata' && state.settings.twelveKey) {
         try {
@@ -1789,8 +1877,12 @@
         } catch (e) {}
       }
 
-      // Default: Yahoo Finance via cascading CORS proxies
-      const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=2d`;
+      return fetchYahooQuoteViaProxies(ticker);
+    }
+
+    // Yahoo Finance via cascading CORS proxies (secours commun à tous les fournisseurs)
+    async function fetchYahooQuoteViaProxies(ticker) {
+      const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(toYahooSymbol(ticker))}?interval=1d&range=2d`;
       const data = await fetchWithCorsProxies(yUrl);
       const meta = data?.chart?.result?.[0]?.meta;
       if (meta && typeof meta.regularMarketPrice === 'number') {
@@ -1864,13 +1956,19 @@
       const icon = document.getElementById('refreshIcon');
       icon.classList.add('animate-spin-fast');
 
-      await fetchForexRates();
       const stocks = state.assets.filter(a => a.type === 'stock' && a.ticker);
+      const useWorker = state.settings.priceSource === 'worker';
+      const workerQuotes = useWorker
+        ? await fetchWorkerQuotes([...stocks.map(a => a.ticker), ...forexCurrenciesInUse().map(cur => `EUR${cur}=X`)])
+        : null;
+      await fetchForexRates(workerQuotes);
       let okCount = 0;
       const cryptoRefresh = refreshCryptoPrices();
 
       await Promise.all(stocks.map(async (asset) => {
-        const quote = await fetchQuoteForTicker(asset.ticker);
+        const quote = useWorker
+          ? (workerQuotes?.[toYahooSymbol(asset.ticker)] || await fetchYahooQuoteViaProxies(asset.ticker))
+          : await fetchQuoteForTicker(asset.ticker);
         if (quote && Number.isFinite(quote.price)) {
           asset.livePrice = quote.price;
           asset.dayChangePct = quote.dayChangePct;
@@ -2232,6 +2330,7 @@
               cryptos: state.cryptos,
               realizedGains: state.realizedGains,
               snapshots: state.snapshots,
+              settings: { workerUrl: normalizeWorkerUrl(state.settings.workerUrl) }, // jamais le token ni les clés API
               updatedAt: new Date().toISOString()
             }, null, 2)
           }
@@ -2296,6 +2395,10 @@
         state.cryptos = cryptosFromBackup(parsed);
         state.realizedGains = parsed.realizedGains || [];
         state.snapshots = parsed.snapshots || [];
+        if (parsed.settings?.workerUrl) {
+          state.settings.workerUrl = normalizeWorkerUrl(parsed.settings.workerUrl);
+          document.getElementById('settingWorkerUrl').value = state.settings.workerUrl;
+        }
         persistState(false);
         renderAll();
         const t = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -3415,7 +3518,8 @@
     // =========================================================
     function syncSettingsUI() {
       const st = state.settings;
-      document.getElementById('settingPriceSource').value = st.priceSource || 'yahoo';
+      document.getElementById('settingPriceSource').value = st.priceSource || 'worker';
+      document.getElementById('settingWorkerUrl').value = normalizeWorkerUrl(st.workerUrl);
       document.getElementById('settingTwelveKey').value = st.twelveKey || '';
       document.getElementById('settingFinnhubKey').value = st.finnhubKey || '';
       document.getElementById('settingAutoRefresh').value = String(st.autoRefreshMin || 0);
@@ -3423,6 +3527,7 @@
       document.getElementById('settingGistId').value = st.gistId || '';
       document.getElementById('settingGistAuto').checked = !!st.gistAuto;
 
+      document.getElementById('workerUrlWrapper').classList.toggle('hidden', st.priceSource !== 'worker');
       document.getElementById('apiKeyTwelveWrapper').classList.toggle('hidden', st.priceSource !== 'twelvedata');
       document.getElementById('apiKeyFinnhubWrapper').classList.toggle('hidden', st.priceSource !== 'finnhub');
 
@@ -3435,6 +3540,7 @@
     function onSettingsChange() {
       const st = state.settings;
       st.priceSource = document.getElementById('settingPriceSource').value;
+      st.workerUrl = normalizeWorkerUrl(document.getElementById('settingWorkerUrl').value);
       st.twelveKey = document.getElementById('settingTwelveKey').value.trim();
       st.finnhubKey = document.getElementById('settingFinnhubKey').value.trim();
       st.autoRefreshMin = parseInt(document.getElementById('settingAutoRefresh').value, 10) || 0;
@@ -3477,7 +3583,7 @@
             cryptos: cryptosFromBackup(parsed),
             realizedGains: parsed.realizedGains || [],
             snapshots: parsed.snapshots || [],
-            settings: { ...state.settings, ...(parsed.settings || {}) }
+            settings: { ...state.settings, ...(parsed.settings ? migrateSettings(parsed.settings) : {}) }
           };
           syncSettingsUI(); renderAll(); persistState(true);
           showToast('Portefeuille JSON importé', 'success');
